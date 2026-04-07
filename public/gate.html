@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gate Verification - Carnival</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="https://unpkg.com/html5-qrcode" defer></script>
+  </head>
+  <body>
+    <div class="container">
+      <div class="top-nav">
+        <h1>Gate Verification</h1>
+        <a href="/index.html">Buyer Portal</a>
+      </div>
+      <div class="card">
+        <p><b>Lebawi International Academy</b> - Carnival Entry Validation</p>
+      </div>
+
+      <div class="card">
+        <h2>Gate Login</h2>
+        <label>Email</label>
+        <input id="email" type="email" />
+        <label>Password</label>
+        <input id="password" type="password" />
+        <button id="loginBtn">Login</button>
+      </div>
+
+      <div class="card">
+        <h2>Verify Ticket</h2>
+        <p class="small">Paste QR token or enter short code</p>
+        <input id="codeInput" placeholder="Token or code" />
+        <button id="verifyBtn">Verify + Mark Used</button>
+        <button class="secondary" id="startScanBtn">Start Camera Scan</button>
+        <button class="danger" id="stopScanBtn">Stop Camera</button>
+        <div id="reader" style="width: 320px; margin-top: 12px"></div>
+        <div id="result" style="margin-top: 12px"></div>
+      </div>
+    </div>
+    <script>
+      const tokenKey = "carnival_gate_token";
+      function getToken() { return localStorage.getItem(tokenKey); }
+      function msg(t) { if (t) alert(t); }
+
+      async function api(path, options = {}) {
+        const headers = options.headers || {};
+        headers["Content-Type"] = "application/json";
+        const token = getToken();
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const res = await fetch(path, { ...options, headers });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || data.message || "Request failed");
+        return data;
+      }
+
+      function setResult(text, success) {
+        document.getElementById("result").innerHTML = `<p class="status ${success ? "approved" : "rejected"}">${text}</p>`;
+      }
+
+      let qrScanner = null;
+      let scannerRunning = false;
+
+      async function startScanner() {
+        if (!window.Html5Qrcode) return msg("Scanner library failed to load.");
+        if (scannerRunning) return;
+        qrScanner = new Html5Qrcode("reader");
+        try {
+          await qrScanner.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: 220 },
+            (decodedText) => {
+              document.getElementById("codeInput").value = decodedText;
+              verifyTicket(decodedText);
+            },
+            () => {}
+          );
+          scannerRunning = true;
+        } catch (err) {
+          msg(`Camera scan failed: ${err}`);
+        }
+      }
+
+      async function stopScanner() {
+        if (!qrScanner || !scannerRunning) return;
+        await qrScanner.stop();
+        await qrScanner.clear();
+        scannerRunning = false;
+      }
+
+      async function verifyTicket(overrideCode = "") {
+        try {
+          const code = (overrideCode || document.getElementById("codeInput").value).trim();
+          if (!code) return msg("Enter a token or code.");
+          const result = await api("/api/gate/verify", { method: "POST", body: JSON.stringify({ code }) });
+          setResult(`ACCEPTED - ${result.ticket.shortCode} (${result.ticket.buyerName})`, true);
+        } catch (err) {
+          setResult(`REJECTED - ${err.message}`, false);
+        }
+      }
+
+      document.getElementById("loginBtn").addEventListener("click", async () => {
+        try {
+          const email = document.getElementById("email").value.trim();
+          const password = document.getElementById("password").value;
+          const result = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+          localStorage.setItem(tokenKey, result.token);
+          msg("Gate login successful.");
+        } catch (err) {
+          msg(err.message);
+        }
+      });
+
+      document.getElementById("verifyBtn").addEventListener("click", async () => {
+        await verifyTicket();
+      });
+      document.getElementById("startScanBtn").addEventListener("click", startScanner);
+      document.getElementById("stopScanBtn").addEventListener("click", stopScanner);
+
+      const params = new URLSearchParams(location.search);
+      const tokenFromQr = params.get("token");
+      if (tokenFromQr) document.getElementById("codeInput").value = tokenFromQr;
+    </script>
+  </body>
+</html>

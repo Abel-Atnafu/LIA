@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>School Carnival Tickets</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="top-nav">
+        <h1 id="schoolName">Lebawi International Academy Carnival Tickets</h1>
+        <div>
+          <a href="/admin.html">Admin</a> |
+          <a href="/gate.html">Gate Check</a>
+        </div>
+      </div>
+      <div class="card">
+        <p id="schoolTagline"><b>Knowledge Acquisition & Ethio-Centric Values</b></p>
+        <p>
+          Official school website:
+          <a id="schoolWebsite" href="https://lebawi.com/" target="_blank">https://lebawi.com/</a>
+        </p>
+      </div>
+
+      <div class="card" id="authCard">
+        <h2>Login / Register</h2>
+        <div class="row">
+          <div>
+            <h3>Register</h3>
+            <label>Name</label>
+            <input id="regName" />
+            <label>Email</label>
+            <input id="regEmail" type="email" />
+            <label>Password</label>
+            <input id="regPassword" type="password" />
+            <button id="registerBtn">Create account</button>
+          </div>
+          <div>
+            <h3>Login</h3>
+            <label>Email</label>
+            <input id="loginEmail" type="email" />
+            <label>Password</label>
+            <input id="loginPassword" type="password" />
+            <button id="loginBtn">Login</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="buyerCard" style="display: none">
+        <div class="top-nav">
+          <h2>Buyer Dashboard</h2>
+          <button class="secondary" id="logoutBtn">Logout</button>
+        </div>
+
+        <div class="row">
+          <div>
+            <h3>Payment options</h3>
+            <p><b>Telebirr:</b> <span id="telebirrAccount"></span></p>
+            <p><b>CBE:</b> <span id="cbeAccount"></span></p>
+          </div>
+          <div>
+            <h3>Create order</h3>
+            <p>Price per ticket: <b><span id="ticketPrice"></span></b></p>
+            <label>Quantity</label>
+            <input type="number" id="quantity" min="1" value="1" />
+            <button id="createOrderBtn">Create pending order</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="ordersCard" style="display: none">
+        <h2>My Orders</h2>
+        <div id="ordersList"></div>
+      </div>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

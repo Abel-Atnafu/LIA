@@ -1,0 +1,22 @@
+{
+  "name": "school-carnival-ticket-system",
+  "version": "1.0.0",
+  "description": "School carnival ticket website with manual payment approval and gate verification",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cloudinary": "^2.5.1",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1",
+    "nanoid": "^5.0.8",
+    "pdfkit": "^0.15.0",
+    "pg": "^8.13.1",
+    "qrcode": "^1.5.4"
+  }
+}

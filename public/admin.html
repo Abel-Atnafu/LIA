@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin - Carnival Tickets</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="top-nav">
+        <h1>Admin Dashboard</h1>
+        <a href="/index.html">Buyer Portal</a>
+      </div>
+      <div class="card">
+        <h2>School Summary</h2>
+        <p><b>Lebawi International Academy</b></p>
+        <p>Knowledge Acquisition & Ethio-Centric Values</p>
+        <p><a href="https://lebawi.com/" target="_blank">Visit school website</a></p>
+      </div>
+
+      <div class="card">
+        <h2>Login</h2>
+        <label>Email</label>
+        <input id="email" type="email" />
+        <label>Password</label>
+        <input id="password" type="password" />
+        <button id="loginBtn">Login as admin</button>
+        <button class="secondary" id="logoutBtn">Logout</button>
+      </div>
+
+      <div class="card">
+        <h2>Pending Payment Approvals</h2>
+        <div id="pendingList"></div>
+      </div>
+
+      <div class="card">
+        <h2>All Orders</h2>
+        <div id="allList"></div>
+      </div>
+      <div class="card">
+        <h2>System Stats</h2>
+        <div id="stats"></div>
+      </div>
+    </div>
+    <script>
+      const tokenKey = "carnival_admin_token";
+      function getToken() { return localStorage.getItem(tokenKey); }
+      function msg(t) { if (t) alert(t); }
+
+      async function api(path, options = {}) {
+        const headers = options.headers || {};
+        headers["Content-Type"] = "application/json";
+        const token = getToken();
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const res = await fetch(path, { ...options, headers });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || data.message || "Request failed");
+        return data;
+      }
+
+      function pendingRow(order) {
+        return `
+          <div class="card">
+            <p><b>Order:</b> ${order.id}</p>
+            <p><b>Buyer:</b> ${order.buyer?.name || "Unknown"} (${order.buyer?.email || ""})</p>
+            <p><b>Quantity:</b> ${order.quantity} | <b>Total:</b> ${order.totalAmount}</p>
+            <p><a href="${order.proof.imagePath}" target="_blank">Open screenshot</a></p>
+            <textarea id="note-${order.id}" placeholder="Admin note (optional)"></textarea>
+            <div style="margin-top: 8px;">
+              <button onclick="approve('${order.id}')">Approve + Generate Tickets</button>
+              <button class="danger" onclick="rejectOrder('${order.id}')">Reject</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function allRow(order) {
+        return `
+          <div class="card">
+            <p><b>${order.id}</b> - <span class="status ${order.status}">${order.status}</span></p>
+            <p>Buyer: ${order.buyer?.name || "Unknown"} | Qty: ${order.quantity} | Tickets: ${order.ticketCount}</p>
+            ${order.adminNote ? `<p><b>Note:</b> ${order.adminNote}</p>` : ""}
+          </div>
+        `;
+      }
+
+      async function load() {
+        const me = await api("/api/me");
+        if (me.role !== "admin") throw new Error("Not an admin account.");
+        const pending = await api("/api/admin/pending");
+        const all = await api("/api/admin/orders");
+        const stats = await api("/api/admin/stats");
+        document.getElementById("pendingList").innerHTML = pending.length ? pending.map(pendingRow).join("") : "<p>No pending orders.</p>";
+        document.getElementById("allList").innerHTML = all.length ? all.map(allRow).join("") : "<p>No orders.</p>";
+        document.getElementById("stats").innerHTML = `
+          <p>Users: ${stats.users}</p>
+          <p>Orders: ${stats.orders} (Pending: ${stats.pendingOrders}, Approved: ${stats.approvedOrders})</p>
+          <p>Tickets: ${stats.issuedTickets} (Used: ${stats.usedTickets})</p>
+          <p class="small">Providers - DB: ${stats.provider.database}, Storage: ${stats.provider.storage}</p>
+        `;
+      }
+
+      async function approve(orderId) {
+        try {
+          const note = document.getElementById(`note-${orderId}`)?.value || "";
+          const result = await api(`/api/admin/orders/${orderId}/approve`, { method: "POST", body: JSON.stringify({ note }) });
+          msg(`${result.message}. Tickets created: ${result.ticketsCreated}`);
+          await load();
+        } catch (err) {
+          msg(err.message);
+        }
+      }
+      window.approve = approve;
+
+      async function rejectOrder(orderId) {
+        try {
+          const note = document.getElementById(`note-${orderId}`)?.value || "";
+          await api(`/api/admin/orders/${orderId}/reject`, { method: "POST", body: JSON.stringify({ note }) });
+          msg("Order rejected.");
+          await load();
+        } catch (err) {
+          msg(err.message);
+        }
+      }
+      window.rejectOrder = rejectOrder;
+
+      document.getElementById("loginBtn").addEventListener("click", async () => {
+        try {
+          const email = document.getElementById("email").value.trim();
+          const password = document.getElementById("password").value;
+          const result = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+          localStorage.setItem(tokenKey, result.token);
+          await load();
+        } catch (err) {
+          msg(err.message);
+        }
+      });
+
+      document.getElementById("logoutBtn").addEventListener("click", () => {
+        localStorage.removeItem(tokenKey);
+        msg("Logged out.");
+      });
+
+      if (getToken()) {
+        load().catch((err) => msg(err.message));
+      }
+    </script>
+  </body>
+</html>

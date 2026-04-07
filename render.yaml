@@ -1,0 +1,47 @@
+services:
+  - type: web
+    name: lebawi-carnival-ticket-app
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: PORT
+        value: 3000
+      - key: BASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: TICKET_PRICE
+        value: 800
+      - key: CURRENCY
+        value: ETB
+      - key: TELEBIRR_ACCOUNT
+        value: +251979272130
+      - key: CBE_ACCOUNT
+        value: 1000123456764
+      - key: SCHOOL_NAME
+        value: Lebawi International Academy
+      - key: SCHOOL_WEBSITE
+        value: https://lebawi.com/
+      - key: SCHOOL_TAGLINE
+        value: Knowledge Acquisition & Ethio-Centric Values
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: GATE_EMAIL
+        value: abelatnafu.g@gmail.com
+      - key: GATE_PASSWORD
+        sync: false
+      - key: DATABASE_PROVIDER
+        value: json
+      - key: DATABASE_URL
+        sync: false
+      - key: STORAGE_PROVIDER
+        value: local
+      - key: CLOUDINARY_URL
+        sync: false
